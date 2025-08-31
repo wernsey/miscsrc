@@ -133,9 +133,9 @@ static void str_release(char *str);
 #endif
 
 static char *_json_readfile(const char *fname);
-static int _json_error(const char *fmt, ...);
+static void _json_error(const char *fmt, ...);
 
-int (*json_error)(const char *fmt, ...) = _json_error;
+void (*json_error)(const char *fmt, ...) = _json_error;
 char *(*json_readfile)(const char *fname) = _json_readfile;
 
 /* =============================================================
@@ -169,7 +169,7 @@ static HashTable *ht_create() {
 }
 
 static void ht_destroy(HashTable *ht) {
-    int i;
+    unsigned int i;
     for(i = 0; i < ht->allocated; i++) {
         if(ht->table[i].name) {
             HashElement* v = &ht->table[i];
@@ -300,7 +300,7 @@ static Array *ar_create() {
 }
 
 static void ar_destroy(Array *a) {
-    int i;
+    unsigned int i;
     for(i = 0; i < a->n; i++)
         json_release(a->elements[i]);
     free(a->elements);
@@ -848,6 +848,8 @@ start:
 		if(pc->in[0] == '\n')
 			pc->lineno++;
 		pc->in += skip;
+        if(pc->in[0] == '\0')
+            return (pc->sym = P_END);
 	}
 
 #if JSON_JSON5
@@ -1337,15 +1339,14 @@ JSON *json_parse(const char *text) {
 ============================================================= */
 
 /* Default error handler just prints to `stderr` */
-static int _json_error(const char *fmt, ...) {
+static void _json_error(const char *fmt, ...) {
 	va_list arg;
 	va_start(arg, fmt);
 	fputs("error: ", stderr);
-	int res = vfprintf(stderr, fmt, arg);
+	vfprintf(stderr, fmt, arg);
 	fputc('\n', stderr);
 	va_end(arg);
     fflush(stderr);
-    return res;
 }
 
 /* Reads an entire file into a dynamically allocated memory buffer.
@@ -1478,7 +1479,7 @@ static int serialize_value(Emitter *e, JSON *j, int pretty, int indent) {
 			EMIT(e, '}');
 		} break;
 		case j_array: {
-			int i;
+			unsigned int i;
             Array *a = j->value.array;
 			EMIT(e, '[');
             if(a->n) {
@@ -1648,11 +1649,12 @@ JSON *json_boolean(int value) {
 }
 
 JSON_Type json_get_type(JSON *j) {
+	if(!j) return j_null;
 	return j->type;
 }
 
 int json_is_null(JSON *j) {
-	return j->type == j_null;
+	return !j || j->type == j_null;
 }
 
 int json_is_boolean(JSON *j) {
@@ -1717,19 +1719,19 @@ const char *json_as_string(JSON *j) {
 }
 
 int json_obj_has(JSON *j, const char *name) {
-	assert(j->type == j_object);
+	assert(j && j->type == j_object);
 	HashTable *h = j->value.object;
 	return ht_get(h, name) != NULL;
 }
 
 const char *json_obj_next(JSON *j, const char *name) {
-	assert(j->type == j_object);
+	assert(j && j->type == j_object);
 	HashTable *h = j->value.object;
 	return ht_next(h, name);
 }
 
 JSON *json_obj_get(JSON *j, const char *name) {
-	assert(j->type == j_object);
+	assert(j && j->type == j_object);
 	HashTable *h = j->value.object;
 	return ht_get(h, name);
 }
@@ -1739,9 +1741,9 @@ double json_obj_get_number(JSON *j, const char *name) {
 }
 
 double json_obj_get_number_or(JSON *j, const char *name, double def) {
-	assert(j->type == j_object);
+	assert(j && j->type == j_object);
 	JSON *v = json_obj_get(j, name);
-	if(v)
+	if(v && !json_is_null(v))
 		return json_as_number(v);
 	return def;
 }
@@ -1751,9 +1753,9 @@ const char *json_obj_get_string(JSON *j, const char *name) {
 }
 
 const char *json_obj_get_string_or(JSON *j, const char *name, const char *def) {
-	assert(j->type == j_object);
+	assert(j && j->type == j_object);
 	JSON *v = json_obj_get(j, name);
-	if(v)
+	if(v && !json_is_null(v))
 		return json_as_string(v);
 	return def;
 }
@@ -1795,20 +1797,25 @@ int json_obj_get_bool_or(JSON *j, const char *name, int def) {
  *   then you _must_ call `json_retain()` on it before calling
  *   this function.
  */
-JSON *json_obj_set(JSON *obj, char *k, JSON *v) {
+JSON *json_obj_set(JSON *obj, const char *k, JSON *v) {
+	char *kp;
     assert(obj->type == j_object);
-    k = str_make(k);
+    kp = str_make(k);
     if(!v) v = json_null();
-    ht_put(obj->value.object, k, v);
+    ht_put(obj->value.object, kp, v);
     return obj;
 }
 
-JSON *json_obj_set_number(JSON *obj, char *k, double n) {
+JSON *json_obj_set_number(JSON *obj, const char *k, double n) {
     return json_obj_set(obj, k, json_new_number(n));
 }
 
-JSON *json_obj_set_string(JSON *obj, char *k, const char *str) {
+JSON *json_obj_set_string(JSON *obj, const char *k, const char *str) {
     return json_obj_set(obj, k, json_new_string(str));
+}
+
+JSON *json_obj_set_bool(JSON *obj, const char *k, int value) {
+	return json_obj_set(obj, k, json_boolean(value));
 }
 
 int json_obj_check_type(JSON *j, const char *name, JSON_Type type) {
@@ -1821,28 +1828,28 @@ unsigned int json_array_len(JSON *j) {
 	return (unsigned int)j->value.array->n;
 }
 
-JSON *json_array_get(JSON *array, int n) {
+JSON *json_array_get(JSON *array, unsigned int n) {
 	assert(array->type == j_array);
 	if(n < array->value.array->n)
         return array->value.array->elements[n];
 	return NULL;
 }
 
-double json_array_get_number(JSON *array, int n) {
+double json_array_get_number(JSON *array, unsigned int n) {
     JSON *v = json_array_get(array, n);
     if(v)
         return json_as_number(v);
     return 0.0;
 }
 
-const char *json_array_get_string(JSON *array, int n) {
+const char *json_array_get_string(JSON *array, unsigned int n) {
     JSON *v = json_array_get(array, n);
     if(v)
         return json_as_string(v);
     return NULL;
 }
 
-JSON *json_array_set(JSON *j, int n, JSON *v) {
+JSON *json_array_set(JSON *j, unsigned int n, JSON *v) {
 	assert(j->type == j_array);
 	assert(n < j->value.array->n);
     JSON *old = j->value.array->elements[n];
@@ -1873,3 +1880,49 @@ JSON *json_array_add_string(JSON *array, const char *str) {
     return json_array_add(array, json_new_string(str));
 }
 
+JSON *json_array_remove(JSON *array, unsigned int n) {
+	assert(array->type == j_array);
+	assert(n < array->value.array->n);
+
+	json_release(array->value.array->elements[n]);
+
+	unsigned int d = array->value.array->n - 1 - n;
+	if(d > 0) {
+		memmove(&array->value.array->elements[n], &array->value.array->elements[n+1], d * sizeof *array->value.array->elements);
+	}
+
+	array->value.array->n--;
+	return array;
+}
+
+
+JSON *json_clone(JSON *in) {
+	if(!in) return json_null();
+	switch(json_get_type(in)) {
+		case j_null : return json_null();
+		case j_true : return json_true();
+		case j_false : return json_false();
+		case j_string: return json_new_string(json_as_string(in));
+		case j_number: return json_new_number(json_as_number(in));
+		case j_object: {
+			JSON *out = json_new_object();
+			const char *key = json_obj_next(in, NULL);
+			while(key) {
+				JSON *value = json_obj_get(in, key);
+				json_obj_set(out, key, json_clone(value));
+				key = json_obj_next(in, key);
+			}
+			return out;
+		}
+		case j_array: {
+			unsigned int n = json_array_len(in), i;
+			JSON *out = json_new_array();
+			for(i = 0; i < n; i++) {
+				JSON *value = json_array_get(in, i);
+				json_array_set(out, i, json_clone(value));
+			}
+			return out;
+		}
+	}
+	return NULL;
+}

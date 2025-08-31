@@ -106,14 +106,14 @@ typedef struct json JSON;
  */
 
 /**
- * ### `extern int (*json_error)(const char *fmt, ...);`
+ * ### `extern void (*json_error)(const char *fmt, ...);`
  *
  * Pointer to a function that that will be used internally
  * to display error messages.
  *
  * The default just performs a `fprintf()` to `stderr`.
  */
-extern int (*json_error)(const char *fmt, ...);
+extern void (*json_error)(const char *fmt, ...);
 
 /**
  * ### `extern char *(*json_readfile)(const char *fname);`
@@ -440,7 +440,7 @@ int json_obj_get_bool_or(JSON *j, const char *name, int def);
  *
  * It returns `obj`.
  */
-JSON *json_obj_set(JSON *obj, char *k, JSON *v);
+JSON *json_obj_set(JSON *obj, const char *k, JSON *v);
 
 /**
  * ### `JSON *json_obj_set_number(JSON *obj, char *k, double n)`
@@ -450,7 +450,7 @@ JSON *json_obj_set(JSON *obj, char *k, JSON *v);
  *
  * It returns `obj`.
  */
-JSON *json_obj_set_number(JSON *obj, char *k, double n);
+JSON *json_obj_set_number(JSON *obj, const char *k, double n);
 
 /**
  * ### `JSON *json_obj_set_string(JSON *obj, char *k, const char *str)`
@@ -460,7 +460,12 @@ JSON *json_obj_set_number(JSON *obj, char *k, double n);
  *
  * It returns `obj`.
  */
-JSON *json_obj_set_string(JSON *obj, char *k, const char *str);
+JSON *json_obj_set_string(JSON *obj, const char *k, const char *str);
+
+/**
+ * ### `JSON *json_obj_set_bool(JSON *obj, const char *k, int value)`
+ */
+JSON *json_obj_set_bool(JSON *obj, const char *k, int value);
 
 /**
  * ### `int json_obj_check_type(JSON *obj, const char *name, JSON_Type type)`
@@ -487,34 +492,34 @@ unsigned int json_array_len(JSON *array);
 JSON *json_array_reserve(JSON *array, unsigned int n);
 
 /**
- * ### `JSON *json_array_get(JSON *array, int n)`
+ * ### `JSON *json_array_get(JSON *array, unsigned int n)`
  *
  * Retrieves the `n`'th element in the JSON array `array`.
  */
-JSON *json_array_get(JSON *array, int n);
+JSON *json_array_get(JSON *array, unsigned int n);
 
 /**
- * ### `double json_array_get_number(JSON *array, int n)`
+ * ### `double json_array_get_number(JSON *array, unsigned int n)`
  *
  * Retrieves the `n`'th element in the JSON array `array` as a number.
  */
-double json_array_get_number(JSON *array, int n);
+double json_array_get_number(JSON *array, unsigned int n);
 
 /**
- * ### `const char *json_array_get_string(JSON *array, int n)`
+ * ### `const char *json_array_get_string(JSON *array, unsigned int n)`
  *
  * Retrieves the `n`'th element in the JSON array `array` as a string.
  */
-const char *json_array_get_string(JSON *array, int n);
+const char *json_array_get_string(JSON *array, unsigned int n);
 
 /**
- * ### `JSON *json_array_set(JSON *array, int n, JSON *v)`
+ * ### `JSON *json_array_set(JSON *array, unsigned int n, JSON *v)`
  *
  * Sets the `n`'th element in the JSON array `array` to the value `v`.
  *
  * Returns `array`.
  */
-JSON *json_array_set(JSON *array, int n, JSON *v);
+JSON *json_array_set(JSON *array, unsigned int n, JSON *v);
 
 /**
  * ### `JSON *json_array_add(JSON *array, JSON *value)`
@@ -542,6 +547,22 @@ JSON *json_array_add_number(JSON *array, double number);
  * Returns `array`.
  */
 JSON *json_array_add_string(JSON *array, const char *str);
+
+/**
+ * ### `JSON *json_array_remove(JSON *array, int n)`
+ *
+ * Removes the `n`th item of `array`.
+ *
+ * Returns `array`.
+ */
+JSON *json_array_remove(JSON *array, unsigned int n);
+
+/**
+ * ### `JSON *json_clone(JSON *in)`
+ *
+ * Returns a deep copy of the JSON object `in`.
+ */
+JSON *json_clone(JSON *in);
 
 #ifdef __cplusplus
 } /* extern "C" */
