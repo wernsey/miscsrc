@@ -21,6 +21,7 @@ A library of miscellaneous C functions I've written over time.
 |[refcnt.h](refcnt.h)|[refcnt.c](refcnt.c)| A reference counting garbage collector|
 |[regex.h](regex.h)|[regex.c](regex.c)| A simple regular expression pattern matcher|
 |[list.h](list.h)|[list.c](list.c)| A generic linked list implementation with extra helper functions|
+|[seqio.h](seqio.h)| no | Library for working with Visual Basic-style Sequential Text Files.|
 |[hash.h](hash.h)|[hash.c](hash.c)| A simple hash table implementation|
 |[simil.h](simil.h)|[simil.c](simil.c)| A function that compares the _similarity_ of two strings|
 |[getarg.h](getarg.h)|[getarg.c](getarg.c)| An alternative to `getopt()` called `getarg()` for platforms without _getopt()_ (such as for WIN32)|
