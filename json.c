@@ -107,8 +107,8 @@ typedef struct Array Array;
 /* =========================================================== */
 
 struct json {
-	JSON_Type type;
-	union {
+    JSON_Type type;
+    union {
         double number;
         char *string;
         HashTable *object;
@@ -677,10 +677,10 @@ enum token_types {
 
 typedef struct  {
     const char *in;
-	int sym;
-	int lineno;
+    int sym;
+    int lineno;
 
-	Emitter e;
+    Emitter e;
 #if JSON_INTERN_STRINGS
     TreeNodes internNodes;
     int rootIndex;
@@ -730,11 +730,11 @@ static int append_char(ParserContext *pc, char c) {
 }
 
 static void set_textf(ParserContext *pc, const char *fmt, ...) {
-	va_list arg;
-	va_start(arg, fmt);
+    va_list arg;
+    va_start(arg, fmt);
     char buffer[64];
-	vsnprintf(buffer, sizeof buffer, fmt, arg);
-	va_end(arg);
+    vsnprintf(buffer, sizeof buffer, fmt, arg);
+    va_end(arg);
     pc->e.n = 0;
     pc->e.buffer[0] = '\0';
     emit_text(&pc->e, buffer);
@@ -788,9 +788,9 @@ static uint32_t read_4_hex_digits(ParserContext *pc) {
 static int j_isspace(const char *in) {
 #if !JSON_JSON5
     switch(in[0]) {
-		case ' ': case '\t': case '\r': case '\n': return 1;
-		default: return 0;
-	}
+        case ' ': case '\t': case '\r': case '\n': return 1;
+        default: return 0;
+    }
 #else
     int skip;
     if(isspace(*in)) {
@@ -844,38 +844,38 @@ start:
     if(pc->in[0] == '\0') {
         return (pc->sym = P_END);
     }
-	while((skip = j_isspace(pc->in))) {
-		if(pc->in[0] == '\n')
-			pc->lineno++;
-		pc->in += skip;
+    while((skip = j_isspace(pc->in))) {
+        if(pc->in[0] == '\n')
+            pc->lineno++;
+        pc->in += skip;
         if(pc->in[0] == '\0')
             return (pc->sym = P_END);
-	}
+    }
 
 #if JSON_JSON5
-	if(pc->in[0] == '/' && pc->in[1] == '/') {
-		pc->in += 2;
-        while(pc->in[0] != '\n' && pc->in[0] != '\0')
-			pc->in++;
-		goto start;
-	} else if(pc->in[0] == '/' && pc->in[1] == '*') {
+    if(pc->in[0] == '/' && pc->in[1] == '/') {
         pc->in += 2;
-        while(pc->in[0] != '*' && pc->in[1] != '/') {
+        while(pc->in[0] != '\n' && pc->in[0] != '\0')
+            pc->in++;
+        goto start;
+    } else if(pc->in[0] == '/' && pc->in[1] == '*') {
+        pc->in += 2;
+        while(!(pc->in[0] == '*' && pc->in[1] == '/')) {
             if(pc->in[0] == '\0') {
                 set_textf(pc, "unexpected end of file");
-				return (pc->sym = P_ERROR);
+                return (pc->sym = P_ERROR);
             } else if(pc->in[0] == '\n')
                 pc->lineno++;
-			pc->in++;
+            pc->in++;
         }
         pc->in+=2;
-		goto start;
+        goto start;
     }
 #else
     if(pc->in[0] == '/' && (pc->in[1] == '/' || pc->in[1] == '*')) {
         set_textf(pc, "comments are not supported");
         return (pc->sym = P_ERROR);
-	}
+    }
 #endif
 
     start_text(pc);
@@ -886,10 +886,10 @@ start:
         /* FIXME: ECMAScript 5.1 IdentifierNames are a bit more
         complicated than this */
         while(isalnum(pc->in[0]) || pc->in[0] == '_' || pc->in[0] == '$')
-			append_char(pc, *(pc->in++));
+            append_char(pc, *(pc->in++));
 #else
         while(isalpha(pc->in[0]))
-			append_char(pc, *(pc->in++));
+            append_char(pc, *(pc->in++));
 #endif
 
         if(!strcmp(pc->e.buffer, "null"))
@@ -913,7 +913,7 @@ start:
 #endif
 
     } else if(isdigit(pc->in[0]) || pc->in[0] == '.') {
-		int dec = 0, eng = 0;
+        int dec = 0, eng = 0;
 
         /* FIXME: The way I deal with numbers here does not
          * strictly adhere to how JSON is supposed to parse them.
@@ -933,7 +933,7 @@ start:
             return (pc->sym = P_XNUMBER);
         }
         if(pc->in[0] == '.')
-			append_char(pc, *(pc->in++));
+            append_char(pc, *(pc->in++));
 #else
         if(pc->in[0] == '.') {
             set_textf(pc, "leading '.' in number");
@@ -941,73 +941,73 @@ start:
         }
 #endif
 
-		while(isdigit(pc->in[0]))
-			append_char(pc, *(pc->in++));
-		if(pc->in[0] == '.') {
-			dec = 1;
-			append_char(pc, *(pc->in++));
+        while(isdigit(pc->in[0]))
+            append_char(pc, *(pc->in++));
+        if(pc->in[0] == '.') {
+            dec = 1;
+            append_char(pc, *(pc->in++));
 #if !JSON_JSON5
             if(!isdigit(pc->in[0])) {
                 set_textf(pc, "trailing '.' in number");
                 return (pc->sym = P_ERROR);
             }
 #endif
-			while(isdigit(pc->in[0]))
-				append_char(pc, *(pc->in++));
-		}
-		if(tolower(pc->in[0]) == 'e') {
-			eng = 1;
-			append_char(pc, *(pc->in++));
-			if(strchr("+-", pc->in[0]))
-				append_char(pc, *(pc->in++));
-			if(!isdigit(pc->in[0])) {
-				set_textf(pc, "digits expected after `e`");
+            while(isdigit(pc->in[0]))
+                append_char(pc, *(pc->in++));
+        }
+        if(tolower(pc->in[0]) == 'e') {
+            eng = 1;
+            append_char(pc, *(pc->in++));
+            if(strchr("+-", pc->in[0]))
+                append_char(pc, *(pc->in++));
+            if(!isdigit(pc->in[0])) {
+                set_textf(pc, "digits expected after `e`");
                 return (pc->sym = P_ERROR);
-			}
-			while(isdigit(pc->in[0]))
-				append_char(pc, *(pc->in++));
-		}
-		if(!dec && !eng && pc->e.buffer[0] == '0' && pc->e.buffer[1] != '\0') {
-			set_textf(pc, "integer with leading '0'");
-			return (pc->sym = P_ERROR);
-		}
+            }
+            while(isdigit(pc->in[0]))
+                append_char(pc, *(pc->in++));
+        }
+        if(!dec && !eng && pc->e.buffer[0] == '0' && pc->e.buffer[1] != '\0') {
+            set_textf(pc, "integer with leading '0'");
+            return (pc->sym = P_ERROR);
+        }
         return (pc->sym = P_NUMBER);
     } else if(pc->in[0] == '"' || pc->in[0] == '\'') {
 
 #if !JSON_JSON5
-		if(pc->in[0] == '\'') {
-			set_textf(pc, "'single quoted' strings are not allowed");
-			return (pc->sym = P_ERROR);
-		}
+        if(pc->in[0] == '\'') {
+            set_textf(pc, "'single quoted' strings are not allowed");
+            return (pc->sym = P_ERROR);
+        }
 #endif
         int term = pc->in[0];
-		pc->in++;
-		while(pc->in[0] != term) {
-			switch(pc->in[0]) {
-				case '\0' :
-				case '\n' : {
-						set_textf(pc, "unterminated string literal");
-						return (pc->sym = P_ERROR);
-					}
-				case '\t' : {
-						set_textf(pc, "unescaped tab in string literal");
-						return (pc->sym = P_ERROR);
-					}
-				case '\\' : {
-						pc->in++;
-						switch(pc->in[0]) {
-							case '\0' : {
-									set_textf(pc, "unterminated string literal");
-									return (pc->sym = P_ERROR);
-								}
-							case '"' : append_char(pc, '"'); pc->in++; break;
-							case '\\' : append_char(pc, '\\'); pc->in++; break;
-							case '/' : append_char(pc, '/'); pc->in++; break;
-							case 'b' : append_char(pc, '\b'); pc->in++; break;
-							case 'f' : append_char(pc, '\f'); pc->in++; break;
-							case 'n' : append_char(pc, '\n'); pc->in++; break;
-							case 'r' : append_char(pc, '\r'); pc->in++; break;
-							case 't' : append_char(pc, '\t'); pc->in++; break;
+        pc->in++;
+        while(pc->in[0] != term) {
+            switch(pc->in[0]) {
+                case '\0' :
+                case '\n' : {
+                        set_textf(pc, "unterminated string literal");
+                        return (pc->sym = P_ERROR);
+                    }
+                case '\t' : {
+                        set_textf(pc, "unescaped tab in string literal");
+                        return (pc->sym = P_ERROR);
+                    }
+                case '\\' : {
+                        pc->in++;
+                        switch(pc->in[0]) {
+                            case '\0' : {
+                                    set_textf(pc, "unterminated string literal");
+                                    return (pc->sym = P_ERROR);
+                                }
+                            case '"' : append_char(pc, '"'); pc->in++; break;
+                            case '\\' : append_char(pc, '\\'); pc->in++; break;
+                            case '/' : append_char(pc, '/'); pc->in++; break;
+                            case 'b' : append_char(pc, '\b'); pc->in++; break;
+                            case 'f' : append_char(pc, '\f'); pc->in++; break;
+                            case 'n' : append_char(pc, '\n'); pc->in++; break;
+                            case 'r' : append_char(pc, '\r'); pc->in++; break;
+                            case 't' : append_char(pc, '\t'); pc->in++; break;
                             case 'u' : {
                                 pc->in++;
                                 if(check_4_hex_digits(pc)) {
@@ -1016,7 +1016,7 @@ start:
                                         /* surrogate pair */
                                         if(pc->in[0] != '\\' && pc->in[1]!='u') {
                                             set_textf(pc, "expected a surrogate pair with \\u%04X", u);
-									        return (pc->sym = P_ERROR);
+                                            return (pc->sym = P_ERROR);
                                         }
                                         pc->in += 2;
                                         if(!check_4_hex_digits(pc)) {
@@ -1029,7 +1029,7 @@ start:
                                     codepoint_to_utf8(pc, u);
                                 } else {
                                     set_textf(pc, "bad '\\uXXXX' sequence");
-									return (pc->sym = P_ERROR);
+                                    return (pc->sym = P_ERROR);
                                 }
                             } break;
 #if JSON_JSON5
@@ -1041,7 +1041,7 @@ start:
                                 pc->in++;
                                 if(!isxdigit(pc->in[0]) || !isxdigit(pc->in[1])) {
                                     set_textf(pc, "bad '\\x' escape sequence");
-									return (pc->sym = P_ERROR);
+                                    return (pc->sym = P_ERROR);
                                 }
                                 for(i = 0, n = 0; i < 2; i++) {
                                     n <<= 4;
@@ -1081,24 +1081,24 @@ start:
                                 return (pc->sym = P_ERROR);
                             }
 #endif
-						}
-					} break;
-				default : {
-						append_char(pc, *(pc->in++));
-					} break;
-			}
-		}
-		pc->in++;
+                        }
+                    } break;
+                default : {
+                        append_char(pc, *(pc->in++));
+                    } break;
+            }
+        }
+        pc->in++;
         return (pc->sym = P_STRING);
-	} else if(strchr(OPERATORS, pc->in[0])) {
-		if((pc->in[0] == '-' || pc->in[0] == '+') && j_isspace(pc->in+1)) {
-			set_textf(pc, "whitespace not allowed after '%c' sign", pc->in);
-			return (pc->sym = P_ERROR);
-		}
-		return (pc->sym = *(pc->in++));
-	} else {
-		set_textf(pc, "unexpected token '%c'", pc->in[0]);
-	}
+    } else if(strchr(OPERATORS, pc->in[0])) {
+        if((pc->in[0] == '-' || pc->in[0] == '+') && j_isspace(pc->in+1)) {
+            set_textf(pc, "whitespace not allowed after '%c' sign", pc->in);
+            return (pc->sym = P_ERROR);
+        }
+        return (pc->sym = *(pc->in++));
+    } else {
+        set_textf(pc, "unexpected token '%c'", pc->in[0]);
+    }
     return (pc->sym = P_ERROR);
 }
 
@@ -1126,15 +1126,15 @@ void json_release(JSON *j) {
 }
 
 static int accept(ParserContext *pc, int sym) {
-	if(pc->sym == sym) {
-		getsym(pc);
-	    if(pc->sym == P_ERROR) {
+    if(pc->sym == sym) {
+        getsym(pc);
+        if(pc->sym == P_ERROR) {
             json_error("line %d: %s", pc->lineno, pc->e.buffer);
             return 0;
-    	}
+        }
         return 1;
-	}
-	return 0;
+    }
+    return 0;
 }
 
 static JSON *json_parse_object(ParserContext *pc, int level);
@@ -1143,23 +1143,23 @@ static JSON *json_parse_value(ParserContext *pc, int level);
 
 static JSON *json_parse_object(ParserContext *pc, int level) {
 
-	JSON *v = json_new_object();
+    JSON *v = json_new_object();
     if(!v) {
         json_error("out of memory");
         return NULL;
     }
 
     accept(pc, '{');
-	if(pc->sym != '}') {
-		do {
-			char *key;
-			JSON *value;
+    if(pc->sym != '}') {
+        do {
+            char *key;
+            JSON *value;
 
 #if JSON_JSON5
             if(pc->sym == '}') break;
 #endif
 
-			if(pc->sym != P_STRING && pc->sym != P_IDENTIFIER) {
+            if(pc->sym != P_STRING && pc->sym != P_IDENTIFIER) {
                 json_error("line %d: key expected", pc->lineno);
                 goto error;
             }
@@ -1175,30 +1175,30 @@ static JSON *json_parse_object(ParserContext *pc, int level) {
                 goto error;
             }
 
-			if(!accept(pc, ':')) {
+            if(!accept(pc, ':')) {
                 if(pc->sym != P_ERROR)
                     json_error("line %d: ':' expected", pc->lineno);
-				str_release(key);
+                str_release(key);
                 goto error;
             }
 
-			value = json_parse_value(pc, level);
-			if(!value) {
-				str_release(key);
+            value = json_parse_value(pc, level);
+            if(!value) {
+                str_release(key);
                 goto error;
-			}
+            }
 
-			ht_put (v->value.object, key, value);
+            ht_put (v->value.object, key, value);
 
-		} while(accept(pc, ','));
-	}
+        } while(accept(pc, ','));
+    }
 
-	if(!accept(pc, '}')) {
-		json_error("line %d: '}' expected", pc->lineno);
-		goto error;
-	}
+    if(!accept(pc, '}')) {
+        json_error("line %d: '}' expected", pc->lineno);
+        goto error;
+    }
 
-	return v;
+    return v;
 
 error:
     ht_destroy(v->value.object);
@@ -1214,25 +1214,25 @@ static JSON *json_parse_array(ParserContext *pc, int level) {
         return NULL;
     }
 
-	accept(pc, '[');
-	if(pc->sym != ']') {
-		do {
-			JSON *value;
+    accept(pc, '[');
+    if(pc->sym != ']') {
+        do {
+            JSON *value;
 #if JSON_JSON5
             if(pc->sym == ']') break;
 #endif
             value = json_parse_value(pc, level);
-			if(!value)
+            if(!value)
                 goto error;
             ar_append(v->value.array, value);
-		} while(accept(pc, ','));
-	}
-	if(!accept(pc, ']')) {
-		json_error("line %d: ']' expected", pc->lineno);
-		goto error;
-	}
+        } while(accept(pc, ','));
+    }
+    if(!accept(pc, ']')) {
+        json_error("line %d: ']' expected", pc->lineno);
+        goto error;
+    }
 
-	return v;
+    return v;
 
 error:
     ar_destroy(v->value.array);
@@ -1242,16 +1242,16 @@ error:
 
 static JSON *json_parse_value(ParserContext *pc, int level) {
 
-	if(level > JSON_MAX_NESTING) {
-		json_error("line %d: too many nested entities", pc->lineno);
-		return NULL;
-	}
+    if(level > JSON_MAX_NESTING) {
+        json_error("line %d: too many nested entities", pc->lineno);
+        return NULL;
+    }
 
-	if(pc->sym == '{')
-		return json_parse_object(pc, level + 1);
-	else if(pc->sym == '[')
-		return json_parse_array(pc, level + 1);
-	else {
+    if(pc->sym == '{')
+        return json_parse_object(pc, level + 1);
+    else if(pc->sym == '[')
+        return json_parse_array(pc, level + 1);
+    else {
         int neg;
         JSON *v = NULL;
         double sign = 1.0;
@@ -1263,21 +1263,21 @@ static JSON *json_parse_value(ParserContext *pc, int level) {
             if(neg) sign = -1.0;
         }
 
-		if(pc->sym == P_ERROR) {
-			json_error("line %d: %s", pc->lineno, pc->e.buffer);
+        if(pc->sym == P_ERROR) {
+            json_error("line %d: %s", pc->lineno, pc->e.buffer);
             return NULL;
         } else if(pc->sym == P_NUMBER) {
-			v = json_new_number(sign * atof(pc->e.buffer));
+            v = json_new_number(sign * atof(pc->e.buffer));
         /* xnumber, infinity and nan are JSON5 only, but the
         lexer won't return them in the JSON only case */
         } else if(pc->sym == P_XNUMBER) {
             int n = sign *strtol(pc->e.buffer, NULL, 16);
-			v = json_new_number(n);
+            v = json_new_number(n);
         } else if(pc->sym == P_INFINITY) {
             v = json_new_number(sign * INFINITY);
         } else if(pc->sym == P_NAN) {
             v = json_new_number(NAN);
-		} else if(pc->sym == P_STRING) {
+        } else if(pc->sym == P_STRING) {
             v = malloc(sizeof *v);
             if(v) {
                 v->refcount = 1;
@@ -1288,27 +1288,27 @@ static JSON *json_parse_value(ParserContext *pc, int level) {
                 v->value.string = str_make(pc->e.buffer);
 #endif
             }
-		} else if(pc->sym == P_TRUE) {
-			v = json_true();
-		} else if(pc->sym == P_FALSE) {
-			v = json_false();
-		}else if(pc->sym == P_NULL) {
-			v = json_null();
-		} else {
-			json_error("line %d: unexpected symbol", pc->lineno);
+        } else if(pc->sym == P_TRUE) {
+            v = json_true();
+        } else if(pc->sym == P_FALSE) {
+            v = json_false();
+        }else if(pc->sym == P_NULL) {
+            v = json_null();
+        } else {
+            json_error("line %d: unexpected symbol", pc->lineno);
             return NULL;
-		}
+        }
         if(!v) {
             json_error("out of memory");
             return NULL;
         }
-		getsym(pc);
+        getsym(pc);
         if(pc->sym == P_ERROR) {
             json_release(v);
             return NULL;
-    	}
-		return v;
-	}
+        }
+        return v;
+    }
 }
 
 JSON *json_parse(const char *text) {
@@ -1324,11 +1324,11 @@ JSON *json_parse(const char *text) {
 
     JSON *j = json_parse_value(&pc, 0);
 
-	if(j && !accept(&pc, P_END)) {
-		json_error("end of file expected");
-		json_release(j);
-		return NULL;
-	}
+    if(j && !accept(&pc, P_END)) {
+        json_error("end of file expected");
+        json_release(j);
+        return NULL;
+    }
 
     destroy_parser(&pc);
     return j;
@@ -1340,12 +1340,12 @@ JSON *json_parse(const char *text) {
 
 /* Default error handler just prints to `stderr` */
 static void _json_error(const char *fmt, ...) {
-	va_list arg;
-	va_start(arg, fmt);
-	fputs("error: ", stderr);
-	vfprintf(stderr, fmt, arg);
-	fputc('\n', stderr);
-	va_end(arg);
+    va_list arg;
+    va_start(arg, fmt);
+    fputs("error: ", stderr);
+    vfprintf(stderr, fmt, arg);
+    fputc('\n', stderr);
+    va_end(arg);
     fflush(stderr);
 }
 
@@ -1353,41 +1353,41 @@ static void _json_error(const char *fmt, ...) {
  * The returned buffer needs to be free()d afterwards
  */
 static char *_json_readfile(const char *fname) {
-	FILE *f;
-	long len,r;
-	char *str;
+    FILE *f;
+    long len,r;
+    char *str;
 
-	if(!(f = fopen(fname, "rb")))
-		return NULL;
+    if(!(f = fopen(fname, "rb")))
+        return NULL;
 
-	fseek(f, 0, SEEK_END);
-	len = ftell(f);
-	rewind(f);
+    fseek(f, 0, SEEK_END);
+    len = ftell(f);
+    rewind(f);
 
-	if(!(str = malloc(len+2)))
-		return NULL;
-	r = fread(str, 1, len, f);
+    if(!(str = malloc(len+2)))
+        return NULL;
+    r = fread(str, 1, len, f);
 
-	if(r != len) {
-		free(str);
-		return NULL;
-	}
+    if(r != len) {
+        free(str);
+        return NULL;
+    }
 
-	fclose(f);
-	str[len] = '\0';
-	return str;
+    fclose(f);
+    str[len] = '\0';
+    return str;
 }
 
 JSON *json_read(const char *filename) {
-	JSON *v = NULL;
-	char *text = json_readfile(filename);
-	if(!text) {
+    JSON *v = NULL;
+    char *text = json_readfile(filename);
+    if(!text) {
         json_error("unable to read %s", filename);
-		return NULL;
+        return NULL;
     }
-	v = json_parse(text);
-	free(text);
-	return v;
+    v = json_parse(text);
+    free(text);
+    return v;
 }
 
 #define EMIT(e,c) do{if(!emit(e,c)) return 0;}while(0);
@@ -1431,11 +1431,11 @@ static int serialize_value(Emitter *e, JSON *j, int pretty, int indent) {
     }
 
     switch(j->type) {
-		case j_string: {
-			if(!serialize_string(e, j->value.string))
+        case j_string: {
+            if(!serialize_string(e, j->value.string))
                 return 0;
-		} break;
-		case j_number:
+        } break;
+        case j_number:
 #if defined(isnan) && defined(INFINITY)
             if(isnan(j->value.number) || j->value.number == INFINITY || j->value.number == -INFINITY) {
 #if JSON_BAD_NUMBERS_AS_STRINGS
@@ -1452,10 +1452,10 @@ static int serialize_value(Emitter *e, JSON *j, int pretty, int indent) {
             if(!emit_text(e, buffer))
                 return 0;
             break;
-		case j_object: {
-			HashTable *h = j->value.object;
-			const char *key = ht_next (h, NULL);
-			EMIT(e, '{');
+        case j_object: {
+            HashTable *h = j->value.object;
+            const char *key = ht_next (h, NULL);
+            EMIT(e, '{');
             if(key) {
                 if(pretty) EMIT(e, '\n');
                 while(key) {
@@ -1476,12 +1476,12 @@ static int serialize_value(Emitter *e, JSON *j, int pretty, int indent) {
                 }
                 if(pretty) for(x=0;x<(indent - 1)*2;x++) EMIT(e, ' ');
             }
-			EMIT(e, '}');
-		} break;
-		case j_array: {
-			unsigned int i;
+            EMIT(e, '}');
+        } break;
+        case j_array: {
+            unsigned int i;
             Array *a = j->value.array;
-			EMIT(e, '[');
+            EMIT(e, '[');
             if(a->n) {
                 if(pretty) EMIT(e, '\n');
                 for(i = 0; i < a->n; i++) {
@@ -1497,22 +1497,22 @@ static int serialize_value(Emitter *e, JSON *j, int pretty, int indent) {
                 }
                 if(pretty) for(x=0;x<(indent - 1)*2;x++) EMIT(e, ' ');
             }
-			EMIT(e, ']');
-		} break;
-		case j_true: {
-			if(!emit_text(e, "true"))
+            EMIT(e, ']');
+        } break;
+        case j_true: {
+            if(!emit_text(e, "true"))
                 return 0;
-		} break;
-		case j_false: {
-			if(!emit_text(e, "false"))
+        } break;
+        case j_false: {
+            if(!emit_text(e, "false"))
                 return 0;
-		} break;
-		case j_null: {
-			if(!emit_text(e, "null"))
+        } break;
+        case j_null: {
+            if(!emit_text(e, "null"))
                 return 0;
-		} break;
-		default: break;
-	}
+        } break;
+        default: break;
+    }
     return 1;
 }
 
@@ -1649,24 +1649,24 @@ JSON *json_boolean(int value) {
 }
 
 JSON_Type json_get_type(JSON *j) {
-	if(!j) return j_null;
-	return j->type;
+    if(!j) return j_null;
+    return j->type;
 }
 
 int json_is_null(JSON *j) {
-	return !j || j->type == j_null;
+    return !j || j->type == j_null;
 }
 
 int json_is_boolean(JSON *j) {
-	return j->type == j_true || j->type == j_false;
+    return j && (j->type == j_true || j->type == j_false);
 }
 
 int json_is_true(JSON *j) {
-	return j->type == j_true;
+    return j && j->type == j_true;
 }
 
 int json_is_false(JSON *j) {
-	return j->type == j_false;
+    return !j || j->type == j_false;
 }
 
 int json_is_truthy(JSON *j) {
@@ -1691,61 +1691,69 @@ int json_is_falsey(JSON *j) {
 }
 
 int json_is_number(JSON *j) {
-	return j->type == j_number;
+    return j && j->type == j_number;
 }
 
 int json_is_string(JSON *j) {
-	return j->type == j_string;
+    return j && j->type == j_string;
 }
 
 int json_is_object(JSON *j) {
-	return j->type == j_object;
+    return j && j->type == j_object;
 }
 
 int json_is_array(JSON *j) {
-	return j->type == j_array;
+    return j && j->type == j_array;
 }
 
 double json_as_number(JSON *j) {
-	if(j->type == j_number)
-		return j->value.number;
-	return 0.0;
+    if(j->type == j_number)
+        return j->value.number;
+    else if(j->type == j_true)
+        return 1.0;
+    else if(j->type == j_false)
+        return 0.0;
+    return 0.0;
 }
 
 const char *json_as_string(JSON *j) {
-	if(j->type == j_string)
-		return j->value.string;
-	return NULL;
+    if(j->type == j_string)
+        return j->value.string;
+    else if(j->type == j_true)
+        return "true";
+    else if(j->type == j_false)
+        return "false";
+    return "";
 }
 
 int json_obj_has(JSON *j, const char *name) {
-	assert(j && j->type == j_object);
-	HashTable *h = j->value.object;
-	return ht_get(h, name) != NULL;
+    if(!j || j->type != j_object) return 0;
+    HashTable *h = j->value.object;
+    return ht_get(h, name) != NULL;
 }
 
 const char *json_obj_next(JSON *j, const char *name) {
-	assert(j && j->type == j_object);
-	HashTable *h = j->value.object;
-	return ht_next(h, name);
+    if(!j || j->type != j_object) return NULL;
+    HashTable *h = j->value.object;
+    return ht_next(h, name);
 }
 
 JSON *json_obj_get(JSON *j, const char *name) {
-	assert(j && j->type == j_object);
-	HashTable *h = j->value.object;
-	return ht_get(h, name);
+    if(!j || j->type != j_object) return NULL;
+    HashTable *h = j->value.object;
+    return ht_get(h, name);
 }
 
 double json_obj_get_number(JSON *j, const char *name) {
-	return json_obj_get_number_or(j, name, 0.0);
+    return json_obj_get_number_or(j, name, 0.0);
 }
 
 double json_obj_get_number_or(JSON *j, const char *name, double def) {
-	assert(j && j->type == j_object);
-	JSON *v = json_obj_get(j, name);
-	if(v && !json_is_null(v))
-		return json_as_number(v);
-	return def;
+    if(!j || j->type != j_object) return def;
+    JSON *v = json_obj_get(j, name);
+    if(v && !json_is_null(v))
+        return json_as_number(v);
+    return def;
 }
 
 const char *json_obj_get_string(JSON *j, const char *name) {
@@ -1753,24 +1761,24 @@ const char *json_obj_get_string(JSON *j, const char *name) {
 }
 
 const char *json_obj_get_string_or(JSON *j, const char *name, const char *def) {
-	assert(j && j->type == j_object);
-	JSON *v = json_obj_get(j, name);
-	if(v && !json_is_null(v))
-		return json_as_string(v);
-	return def;
+    if(!j || j->type != j_object) return def;
+    JSON *v = json_obj_get(j, name);
+    if(v && !json_is_null(v))
+        return json_as_string(v);
+    return def;
 }
 
 int json_obj_get_bool(JSON *j, const char *name) {
-	return json_obj_get_bool_or(j, name, 0);
+    return json_obj_get_bool_or(j, name, 0);
 }
 
 int json_obj_get_bool_or(JSON *j, const char *name, int def) {
-	assert(j->type == j_object);
-	JSON *v = json_obj_get(j, name);
-	if(v) {
-		return json_is_true(v);
+    if(!j || j->type != j_object) return def;
+    JSON *v = json_obj_get(j, name);
+    if(v) {
+        return json_is_true(v);
     }
-	return def;
+    return def;
 }
 
 /*
@@ -1798,7 +1806,7 @@ int json_obj_get_bool_or(JSON *j, const char *name, int def) {
  *   this function.
  */
 JSON *json_obj_set(JSON *obj, const char *k, JSON *v) {
-	char *kp;
+    char *kp;
     assert(obj->type == j_object);
     kp = str_make(k);
     if(!v) v = json_null();
@@ -1815,7 +1823,7 @@ JSON *json_obj_set_string(JSON *obj, const char *k, const char *str) {
 }
 
 JSON *json_obj_set_bool(JSON *obj, const char *k, int value) {
-	return json_obj_set(obj, k, json_boolean(value));
+    return json_obj_set(obj, k, json_boolean(value));
 }
 
 int json_obj_check_type(JSON *j, const char *name, JSON_Type type) {
@@ -1824,15 +1832,15 @@ int json_obj_check_type(JSON *j, const char *name, JSON_Type type) {
 }
 
 unsigned int json_array_len(JSON *j) {
-	assert(j->type == j_array);
-	return (unsigned int)j->value.array->n;
+    if(!j || j->type != j_array) return 0;
+    return (unsigned int)j->value.array->n;
 }
 
-JSON *json_array_get(JSON *array, unsigned int n) {
-	assert(array->type == j_array);
-	if(n < array->value.array->n)
-        return array->value.array->elements[n];
-	return NULL;
+JSON *json_array_get(JSON *j, unsigned int n) {
+    if(!j || j->type != j_array) return NULL;
+    if(n < j->value.array->n)
+        return j->value.array->elements[n];
+    return NULL;
 }
 
 double json_array_get_number(JSON *array, unsigned int n) {
@@ -1850,8 +1858,8 @@ const char *json_array_get_string(JSON *array, unsigned int n) {
 }
 
 JSON *json_array_set(JSON *j, unsigned int n, JSON *v) {
-	assert(j->type == j_array);
-	assert(n < j->value.array->n);
+    assert(j->type == j_array);
+    assert(n < j->value.array->n);
     JSON *old = j->value.array->elements[n];
     j->value.array->elements[n] = v;
     json_release(old);
@@ -1859,7 +1867,7 @@ JSON *json_array_set(JSON *j, unsigned int n, JSON *v) {
 }
 
 JSON *json_array_reserve(JSON *j, unsigned int n) {
-	assert(j->type == j_array);
+    assert(j->type == j_array);
     while(j->value.array->n < n)
         ar_append(j->value.array, json_null());
     return j;
@@ -1881,48 +1889,48 @@ JSON *json_array_add_string(JSON *array, const char *str) {
 }
 
 JSON *json_array_remove(JSON *array, unsigned int n) {
-	assert(array->type == j_array);
-	assert(n < array->value.array->n);
+    assert(array->type == j_array);
+    assert(n < array->value.array->n);
 
-	json_release(array->value.array->elements[n]);
+    json_release(array->value.array->elements[n]);
 
-	unsigned int d = array->value.array->n - 1 - n;
-	if(d > 0) {
-		memmove(&array->value.array->elements[n], &array->value.array->elements[n+1], d * sizeof *array->value.array->elements);
-	}
+    unsigned int d = array->value.array->n - 1 - n;
+    if(d > 0) {
+        memmove(&array->value.array->elements[n], &array->value.array->elements[n+1], d * sizeof *array->value.array->elements);
+    }
 
-	array->value.array->n--;
-	return array;
+    array->value.array->n--;
+    return array;
 }
 
 
 JSON *json_clone(JSON *in) {
-	if(!in) return json_null();
-	switch(json_get_type(in)) {
-		case j_null : return json_null();
-		case j_true : return json_true();
-		case j_false : return json_false();
-		case j_string: return json_new_string(json_as_string(in));
-		case j_number: return json_new_number(json_as_number(in));
-		case j_object: {
-			JSON *out = json_new_object();
-			const char *key = json_obj_next(in, NULL);
-			while(key) {
-				JSON *value = json_obj_get(in, key);
-				json_obj_set(out, key, json_clone(value));
-				key = json_obj_next(in, key);
-			}
-			return out;
-		}
-		case j_array: {
-			unsigned int n = json_array_len(in), i;
-			JSON *out = json_new_array();
-			for(i = 0; i < n; i++) {
-				JSON *value = json_array_get(in, i);
-				json_array_set(out, i, json_clone(value));
-			}
-			return out;
-		}
-	}
-	return NULL;
+    if(!in) return json_null();
+    switch(json_get_type(in)) {
+        case j_null : return json_null();
+        case j_true : return json_true();
+        case j_false : return json_false();
+        case j_string: return json_new_string(json_as_string(in));
+        case j_number: return json_new_number(json_as_number(in));
+        case j_object: {
+            JSON *out = json_new_object();
+            const char *key = json_obj_next(in, NULL);
+            while(key) {
+                JSON *value = json_obj_get(in, key);
+                json_obj_set(out, key, json_clone(value));
+                key = json_obj_next(in, key);
+            }
+            return out;
+        }
+        case j_array: {
+            unsigned int n = json_array_len(in), i;
+            JSON *out = json_new_array();
+            for(i = 0; i < n; i++) {
+                JSON *value = json_array_get(in, i);
+                json_array_set(out, i, json_clone(value));
+            }
+            return out;
+        }
+    }
+    return NULL;
 }
