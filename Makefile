@@ -3,7 +3,8 @@ CFLAGS= -c -Wall
 LDFLAGS= -lm
 
 # Add your source files here:
-LIB_SOURCES=csv.c eval.c getarg.c hash.c ini.c list.c regex.c simil.c utils.c gc.c refcnt.c json.c wav.c
+LIB_SOURCES=csv.c eval.c getarg.c hash.c ini.c list.c regex.c simil.c \
+            utils.c gc.c refcnt.c json.c wav.c gap.c
 LIB_OBJECTS=$(LIB_SOURCES:.c=.o)
 LIB=libmisc.a
 
@@ -13,14 +14,16 @@ TEST_SOURCES=test/test_csv.c test/test_eval.c test/test_arg.c test/test_hash.c t
 			test/test_rx.c test/test_sim.c test/test_ini.c test/test_json.c test/test_csvstrm.c
 TEST_OBJECTS=$(TEST_SOURCES:%.c=%.o)
 
+.SILENT:
+
 ifeq ($(BUILD),debug)
-# Debug
-CFLAGS += -O0 -g
-LDFLAGS +=
+  # Debug
+  CFLAGS += -O0 -g
+  LDFLAGS +=
 else
-# Release mode
-CFLAGS += -O2 -DNDEBUG
-LDFLAGS += -s
+  # Release mode
+  CFLAGS += -O2 -DNDEBUG
+  LDFLAGS += -s
 endif
 
 # Detect operating system:
@@ -39,12 +42,14 @@ lib: $(LIB)
 docs : $(DOCS)
 
 debug:
-	make BUILD=debug
+	$(MAKE) --no-print-directory BUILD=debug
 
 $(LIB): $(LIB_OBJECTS)
+	@echo $@
 	ar rs $@ $^
 
 .c.o:
+	@echo $@
 	$(CC) $(CFLAGS) $< -o $@
 
 csv.o: csv.c csv.h utils.h
@@ -57,9 +62,11 @@ regex.o: regex.c regex.h
 gc.o: gc.c gc.h
 json.o: json.c json.h
 wav.o: wav.c wav.h
+gap.o: gap.c gap.h
 
 # Test programs: Compile .o to executable
 $(TEST_OBJECTS):
+	@echo $@
 	$(CC) $(CFLAGS) -o $@ $<
 
 $(TESTS):
@@ -92,9 +99,11 @@ docs_dir:
 	mkdir -p docs
 
 docs/%.html: %.h d.awk | docs_dir
+	@echo $@
 	awk -f d.awk -vTitle=$< $< > $@
 
 docs/readme.html: README.md d.awk | docs_dir
+	@echo $@
 	awk -f d.awk -v Clean=1 -vTitle=$< $< > $@
 
 .PHONY : clean

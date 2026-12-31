@@ -21,6 +21,7 @@ A library of miscellaneous C functions I've written over time.
 |[refcnt.h](refcnt.h)|[refcnt.c](refcnt.c)| A reference counting garbage collector|
 |[regex.h](regex.h)|[regex.c](regex.c)| A simple regular expression pattern matcher|
 |[list.h](list.h)|[list.c](list.c)| A generic linked list implementation with extra helper functions|
+|[gap.h](gap.h)|[gap.c](gap.c)| A [Gap buffer][gap] implementation for implementing text-editor widgets in GUIs|
 |[seqio.h](seqio.h)| no | Library for working with Visual Basic-style Sequential Text Files.|
 |[hash.h](hash.h)|[hash.c](hash.c)| A simple hash table implementation|
 |[simil.h](simil.h)|[simil.c](simil.c)| A function that compares the _similarity_ of two strings|
@@ -39,6 +40,7 @@ through a preprocessor directive.
 [CSV]: https://en.wikipedia.org/wiki/Comma-separated_values
 [INI]: https://en.wikipedia.org/wiki/INI_file
 [WAV]: https://en.wikipedia.org/wiki/WAV
+[gap]: https://en.wikipedia.org/wiki/Gap_buffer
 
 -----------------------------------------
 
