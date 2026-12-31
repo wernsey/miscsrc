@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
+#include <stddef.h>
 #include <assert.h>
 
 #define CASE_INSENSITIVE 1
@@ -288,9 +289,9 @@ atom (const char *text, const char *re, struct mstruct *m)
             {
               if (set[2] == '\0')
                 return 0;       /* syntax error */
-			  else if(set[2] == ']') /* As in [abcde-] */
-				  goto check1;
-			  
+              else if(set[2] == ']') /* As in [abcde-] */
+                goto check1;
+        
               if (m->flags & CASE_INSENSITIVE)
                 {
                   if (tolower (text[0]) >= tolower (set[0]) &&
@@ -365,21 +366,20 @@ check1:
   return re[0] == text[0] || re[0] == '.';
 }
 
-#define RESIZE(q, o, len)  do{\
-			if(q - o >= (int)len) \
-			{\
-				char *t;\
-				len += (len>2)?len >> 1:2; \
-				t = realloc(o, len + 1);\
-				if(!t) \
-				{\
-					free(o);\
-					return NULL;	\
-				}\
-				q = t + (q - o);\
-				o = t;\
-			}\
-			} while(0)
+#define RESIZE(q, o, len)  do{      \
+      ptrdiff_t dif = q - o;        \
+      if(dif >= (int)len) {         \
+        char *t;                    \
+        len += (len>2)?len >> 1:2;  \
+        t = realloc(o, len + 1);    \
+        if(!t) {                    \
+          free(o);                  \
+          return NULL;	            \
+        }                           \
+        q = t + dif;                \
+        o = t;                      \
+      }                             \
+      } while(0)
 
 /* Substitutes the first part of 'text' that matches 're' with 'sub'.
  * Using a '&' in sub will replace that part of 'sub' with the part of
